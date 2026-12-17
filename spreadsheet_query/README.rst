@@ -3,37 +3,30 @@ Spreadsheet SQL Query
 
 Adds the spilling spreadsheet function ``ODOO.QUERY``::
 
-    =ODOO.QUERY("SELECT id, name FROM reporting.customers", TRUE)
+    =ODOO.QUERY("SELECT id, name FROM res_partner", TRUE)
 
 The optional second argument includes column headers.
 
 Security
 --------
 
-Queries run on a separate PostgreSQL read-only connection and switch to the
-restricted role configured by the ``spreadsheet_query.database_role`` system
-parameter. The default role is ``odoo_spreadsheet_report``.
+Queries run on a separate PostgreSQL connection created with ``readonly=True``.
+Odoo configures that database session as read-only before the query is executed,
+so PostgreSQL rejects writes, including writes attempted by a data-modifying CTE
+or database function.
 
-The module deliberately does not run queries as the Odoo database owner. Before
-using the function, create a reporting schema and restricted role. Replace
-``odoo`` with the PostgreSQL login used by the Odoo service::
+No PostgreSQL role or server administration is required, making the module
+compatible with managed environments such as Odoo.sh.
 
-    CREATE SCHEMA IF NOT EXISTS reporting;
-    CREATE ROLE odoo_spreadsheet_report NOLOGIN;
-    GRANT USAGE ON SCHEMA reporting TO odoo_spreadsheet_report;
-    GRANT SELECT ON ALL TABLES IN SCHEMA reporting TO odoo_spreadsheet_report;
-    ALTER DEFAULT PRIVILEGES IN SCHEMA reporting
-        GRANT SELECT ON TABLES TO odoo_spreadsheet_report;
-    GRANT odoo_spreadsheet_report TO odoo;
-
-Grant access only to reviewed reporting views or tables. Do not grant the role
-membership in the Odoo database-owner role.
+Users must belong to the ``Execute SQL queries in spreadsheets`` group. Because
+the normal Odoo database user can read Odoo tables, only trusted users should be
+assigned to this group. SQL queries bypass Odoo record rules and field access
+rights.
 
 Additional protections are:
 
-* PostgreSQL read-only session
-* ``SET LOCAL ROLE`` to the restricted reporting role
-* five-second statement and lock timeouts
+* PostgreSQL read-only session, verified before execution
+* five-second statement, lock, and idle transaction timeouts
 * maximum 1,000 returned rows
 * maximum 20,000 query characters
 * only queries beginning with ``SELECT`` or ``WITH``
@@ -45,15 +38,15 @@ Usage
 
 Data without headers::
 
-    =ODOO.QUERY("SELECT id, name FROM reporting.customers")
+    =ODOO.QUERY("SELECT id, name FROM res_partner ORDER BY id LIMIT 10")
 
 Data with headers::
 
-    =ODOO.QUERY("SELECT id, name FROM reporting.customers", TRUE)
+    =ODOO.QUERY("SELECT id, name FROM res_partner ORDER BY id LIMIT 10", TRUE)
 
 KPI returning two horizontally spilled cells::
 
-    =ODOO.QUERY("SELECT value, last_value FROM reporting.monthly_sales_kpi")
+    =ODOO.QUERY("SELECT value, last_value FROM monthly_sales_kpi")
 
 Results refresh when opening the spreadsheet and with
 ``Data > Refresh all data``. Public dashboard shares use frozen values and do

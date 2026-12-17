@@ -21,7 +21,7 @@ test("ODOO.QUERY spills query results and refreshes", async () => {
         },
     });
 
-    setCellContent(model, "A1", '=ODOO.QUERY("SELECT id, name FROM reporting.example", TRUE)');
+    setCellContent(model, "A1", '=ODOO.QUERY("SELECT id, name FROM res_partner", TRUE)');
     await animationFrame();
 
     expect(getCellValue(model, "A1")).toBe("id");

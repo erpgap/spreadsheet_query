@@ -1,6 +1,0 @@
-<odoo noupdate="1">
-    <record id="ir_config_parameter_database_role" model="ir.config_parameter">
-        <field name="key">spreadsheet_query.database_role</field>
-        <field name="value">odoo_spreadsheet_report</field>
-    </record>
-</odoo>

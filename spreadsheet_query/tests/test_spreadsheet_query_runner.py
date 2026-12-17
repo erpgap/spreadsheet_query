@@ -54,7 +54,7 @@ class TestSpreadsheetQueryRunner(TransactionCase):
             return_value=connection,
         ):
             result = self.env["spreadsheet.query.runner"].execute_query(
-                "SELECT id, name FROM reporting.example",
+                "SELECT id, name FROM res_partner",
                 True,
             )
 

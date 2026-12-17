@@ -1,7 +1,7 @@
 <odoo>
     <record id="group_spreadsheet_query" model="res.groups">
         <field name="name">Execute SQL queries in spreadsheets</field>
-        <field name="comment">Allows users to execute read-only SQL queries with the restricted reporting database role.</field>
+        <field name="comment">Allows users to execute SQL queries through a PostgreSQL read-only session.</field>
         <field name="implied_ids" eval="[(4, ref('base.group_user'))]"/>
         <field name="user_ids" eval="[(4, ref('base.user_root')), (4, ref('base.user_admin'))]"/>
     </record>

@@ -14,7 +14,6 @@ from odoo.exceptions import AccessError, UserError, ValidationError
 MAX_QUERY_LENGTH = 20_000
 MAX_RESULT_ROWS = 1_000
 STATEMENT_TIMEOUT_MS = 5_000
-DEFAULT_DATABASE_ROLE = "odoo_spreadsheet_report"
 
 
 class SpreadsheetQueryRunner(models.AbstractModel):
@@ -23,20 +22,19 @@ class SpreadsheetQueryRunner(models.AbstractModel):
 
     @api.model
     def execute_query(self, query, include_headers=False):
-        """Execute a SQL query with a restricted PostgreSQL role.
+        """Execute a SQL query on a separate read-only PostgreSQL session.
 
         The query is wrapped in a subquery to enforce a server-side row limit.
-        The separate connection is always opened in read-only mode. PostgreSQL
-        permissions on the configured role are the primary data-access boundary.
+        PostgreSQL read-only mode is the write-protection boundary, while the
+        Odoo group controls who may use the function.
         """
         self._check_query_access()
         query = self._validate_query(query)
-        database_role = self._get_database_role()
 
         connection = sql_db.db_connect(self.env.cr.dbname, readonly=True)
         try:
             with connection.cursor() as cr:
-                self._prepare_cursor(cr, database_role)
+                self._prepare_cursor(cr)
                 self._execute_limited_query(cr, query)
                 column_names = [column.name for column in cr.description]
                 rows = cr.fetchmany(MAX_RESULT_ROWS + 1)
@@ -77,25 +75,10 @@ class SpreadsheetQueryRunner(models.AbstractModel):
         return query
 
     @api.model
-    def _get_database_role(self):
-        role = (
-            self.env["ir.config_parameter"]
-            .sudo()
-            .get_param("spreadsheet_query.database_role", DEFAULT_DATABASE_ROLE)
-            .strip()
-        )
-        if not role:
-            raise ValidationError(_("No database role is configured for spreadsheet queries."))
-        return role
-
-    @api.model
-    def _prepare_cursor(self, cr, database_role):
+    def _prepare_cursor(self, cr):
         if not cr.readonly:
             raise UserError(_("A read-only database cursor could not be acquired."))
-        cr.execute(
-            sql.SQL("SET LOCAL ROLE {}").format(sql.Identifier(database_role))
-        )
-        cr.execute("SET LOCAL search_path = reporting, pg_catalog")
+        cr.execute("SET LOCAL search_path = public, pg_catalog")
         cr.execute("SET LOCAL row_security = on")
         cr.execute("SET LOCAL statement_timeout = %s", [STATEMENT_TIMEOUT_MS])
         cr.execute("SET LOCAL lock_timeout = %s", [STATEMENT_TIMEOUT_MS])
@@ -104,8 +87,8 @@ class SpreadsheetQueryRunner(models.AbstractModel):
     @api.model
     def _execute_limited_query(self, cr, query):
         # Embedding the query inside a subquery enforces the result limit. The
-        # read-only transaction and restricted role remain mandatory because a
-        # WITH clause may contain modifying commands.
+        # read-only transaction remains mandatory because a WITH clause may
+        # contain modifying commands.
         limited_query = sql.SQL(
             "SELECT * FROM ({query}) AS spreadsheet_query_result LIMIT {limit}"
         ).format(
