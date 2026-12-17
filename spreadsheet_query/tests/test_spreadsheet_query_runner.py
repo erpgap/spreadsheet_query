@@ -81,15 +81,23 @@ class TestSpreadsheetQueryRunner(TransactionCase):
         )
         self.assertEqual(runner._normalize_value(None), "")
 
-    def test_execution_requires_group(self):
+    def test_internal_user_is_allowed(self):
         user = self.env["res.users"].create(
             {
-                "name": "Spreadsheet query restricted user",
-                "login": "spreadsheet-query-restricted-user",
+                "name": "Spreadsheet query internal user",
+                "login": "spreadsheet-query-internal-user",
                 "group_ids": [(6, 0, [self.env.ref("base.group_user").id])],
             }
         )
+        self.env["spreadsheet.query.runner"].with_user(user)._check_query_access()
+
+    def test_portal_user_is_rejected(self):
+        user = self.env["res.users"].create(
+            {
+                "name": "Spreadsheet query portal user",
+                "login": "spreadsheet-query-portal-user",
+                "group_ids": [(6, 0, [self.env.ref("base.group_portal").id])],
+            }
+        )
         with self.assertRaises(AccessError):
-            self.env["spreadsheet.query.runner"].with_user(user).execute_query(
-                "SELECT 1"
-            )
+            self.env["spreadsheet.query.runner"].with_user(user)._check_query_access()

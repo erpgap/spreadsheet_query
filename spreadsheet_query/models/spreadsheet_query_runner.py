@@ -50,8 +50,8 @@ class SpreadsheetQueryRunner(models.AbstractModel):
         return self._to_spreadsheet_matrix(column_names, rows, bool(include_headers))
 
     def _check_query_access(self):
-        if not self.env.user.has_group("spreadsheet_query.group_spreadsheet_query"):
-            raise AccessError(_("You are not allowed to execute spreadsheet SQL queries."))
+        if not self.env.user.has_group("base.group_user"):
+            raise AccessError(_("Only internal users can execute spreadsheet SQL queries."))
 
     @api.model
     def _validate_query(self, query):

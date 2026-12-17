@@ -18,10 +18,10 @@ or database function.
 No PostgreSQL role or server administration is required, making the module
 compatible with managed environments such as Odoo.sh.
 
-Users must belong to the ``Execute SQL queries in spreadsheets`` group. Because
-the normal Odoo database user can read Odoo tables, only trusted users should be
-assigned to this group. SQL queries bypass Odoo record rules and field access
-rights.
+All internal Odoo users can execute queries so that shared internal dashboards
+refresh for their viewers. Portal and public users are rejected. Queries use the
+normal Odoo database user and therefore bypass Odoo record rules and field
+access rights; any internal user can submit an arbitrary read-only query.
 
 Additional protections are:
 
@@ -31,7 +31,7 @@ Additional protections are:
 * maximum 20,000 query characters
 * only queries beginning with ``SELECT`` or ``WITH``
 * semicolons are rejected
-* explicit Odoo permission group for function execution
+* execution restricted to authenticated internal Odoo users
 
 Usage
 -----

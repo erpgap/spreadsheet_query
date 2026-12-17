@@ -1,14 +1,12 @@
 {
     "name": "Spreadsheet SQL Query",
-    "version": "19.0.1.1.0",
+    "version": "19.0.1.1.2",
     "category": "Productivity/Spreadsheet",
     "summary": "Read-only SQL query function for Odoo spreadsheets",
     "author": "Xplore",
     "license": "AGPL-3",
     "depends": ["spreadsheet"],
-    "data": [
-        "security/spreadsheet_query_security.xml",
-    ],
+    "data": [],
     "assets": {
         "spreadsheet.o_spreadsheet": [
             "spreadsheet_query/static/src/**/*.js",
